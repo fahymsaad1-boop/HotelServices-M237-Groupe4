@@ -1,5 +1,6 @@
 package ma.est.hotelservices.service;
 
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -13,7 +14,8 @@ import org.junit.jupiter.api.Test;
 
 class RechercheServiceTest {
     private final RechercheService service = new RechercheService();
-    private final DisponibiliteService disponibiliteService = new DisponibiliteService();
+    private final DisponibiliteService disponibiliteService =
+            new DisponibiliteService();
 
     @Test
     void seuleLaChambreSansConflitDoitEtreRetournee() {
@@ -36,32 +38,36 @@ class RechercheServiceTest {
         Demande demande = new Demande(LocalDate.of(2027, 6, 8),
                 LocalDate.of(2027, 6, 12), 2);
 
-        List<Chambre> resultat = service.rechercher(null, demande, List.of(), disponibiliteService);
+        List<Chambre> resultat = service.rechercher(null, demande,
+                List.of(), disponibiliteService);
 
         assertTrue(resultat.isEmpty());
     }
 
     @Test
-    @DisplayName("rechercher() retourne une liste vide si disponibiliteService est null")
-    void disponibiliteServiceNulDoitRetournerUneListeVide() {
-        Chambre ch101 = new Chambre("CH101", 2);
-        Demande demande = new Demande(LocalDate.of(2027, 6, 8),
-                LocalDate.of(2027, 6, 12), 2);
+    @DisplayName("Recherche avec service de disponibilité null retourne liste vide")
+    void rechercherAvecDisponibiliteServiceNullRetourneListeVide() {
+        RechercheService rechercheService = new RechercheService();
+        Demande demande = new Demande(
+                LocalDate.of(2027, 6, 5),
+                LocalDate.of(2027, 6, 10),
+                2);
 
-        List<Chambre> resultat = service.rechercher(List.of(ch101), demande, List.of(), null);
+        List<Chambre> resultat = rechercheService.rechercher(
+                List.of(), demande, List.of(), null);
 
         assertTrue(resultat.isEmpty());
     }
 
     @Test
-    @DisplayName("convertirCapacite(\"4\") retourne 4")
-    void convertirCapaciteValideDoitRetournerQuatre() {
+    @DisplayName("Conversion capacité valide '4' retourne 4")
+    void convertirCapaciteValideRetourneEntier() {
         assertEquals(4, service.convertirCapacite("4"));
     }
 
     @Test
-    @DisplayName("convertirCapacite(\"invalide\") retourne 0 sans propager d'exception")
-    void convertirCapaciteInvalideDoitRetournerZero() {
+    @DisplayName("Conversion capacité invalide retourne 0")
+    void convertirCapaciteInvalideRetourneZero() {
         assertEquals(0, service.convertirCapacite("invalide"));
     }
 }

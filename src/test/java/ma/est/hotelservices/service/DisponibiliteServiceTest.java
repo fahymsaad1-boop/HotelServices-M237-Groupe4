@@ -1,6 +1,5 @@
 package ma.est.hotelservices.service;
 
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -25,7 +24,48 @@ class DisponibiliteServiceTest {
         service = new DisponibiliteService();
         chambre = new Chambre("CH101", 2);
     }
+    @ParameterizedTest
+    @ValueSource(ints = {0,-1,3})
+    void capaciteInvalideDoitEtreRefusee(int nbPersonnes){
+        Demande demande = demande(8, 12, nbPersonnes);
+        assertFalse(service.disponible(chambre, demande, List.of()));
+    }
 
+    @ParameterizedTest
+    @CsvSource({
+            "10, 10",
+            "12, 10",
+            ", 10",
+            "10, "
+    })
+    void datesInvalidesOuNullesDoiventEtreRefusees(Integer jourArrivee, Integer jourDepart) {
+        LocalDate arrivee = (jourArrivee == null) ? null : LocalDate.of(2027, 6, jourArrivee);
+        LocalDate depart = (jourDepart == null) ? null : LocalDate.of(2027, 6, jourDepart);
+        Demande demande = new Demande(arrivee, depart, 2);
+
+        assertFalse(service.disponible(chambre, demande, List.of()));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "2, 5, true",
+            "10, 12, true",
+            "8, 12, false",
+            "4, 11, false"
+    })
+    void bornesSejourFaceReservationExistante(int jourArrivee, int jourDepart, boolean attendu) {
+        Reservation existante = reservation(5, 10);
+        Demande demande = demande(jourArrivee, jourDepart, 2);
+
+        assertEquals(attendu, service.disponible(chambre, demande, List.of(existante)));
+    }
+
+    @Test
+    void listeReservationsNulleDoitRendreLaChambreDisponible() {
+        Demande demande = demande(8, 12, 2);
+
+        assertTrue(service.disponible(chambre, demande, null));
+    }
     @Test
     void chambreNulleDoitEtreRefusee() {
         Demande demande = demande(8, 12, 2);
@@ -60,49 +100,12 @@ class DisponibiliteServiceTest {
 
         assertFalse(service.disponible(chambre, demande, List.of(reservation)));
     }
-
-    @ParameterizedTest
-    @ValueSource(ints = {0, -1, 3})
-    void capaciteInvalideDoitEtreRefusee(int nbPersonnes) {
-        Demande demande = demande(8, 12, nbPersonnes);
-
-        assertFalse(service.disponible(chambre, demande, List.of()));
-    }
-
-    @ParameterizedTest
-    @CsvSource({
-            "10, 10, 2",
-            "12, 10, 2",
-            ", 10, 2",
-            "8, , 2"
-    })
-    void datesInvalidesOuNullesDoiventRetournerFalse(Integer jourArrivee, Integer jourDepart, int personnes) {
-        LocalDate arrivee = (jourArrivee == null) ? null : LocalDate.of(2027, 6, jourArrivee);
-        LocalDate depart = (jourDepart == null) ? null : LocalDate.of(2027, 6, jourDepart);
-        Demande demande = new Demande(arrivee, depart, personnes);
-
-        assertFalse(service.disponible(chambre, demande, List.of()));
-    }
-
-    @ParameterizedTest
-    @CsvSource({
-            "2, 5, true",
-            "10, 12, true",
-            "8, 12, false",
-            "4, 11, false"
-    })
-    void bornesSejourFaceReservationExistante(int jourArrivee, int jourDepart, boolean attendu) {
-        Reservation r01 = reservation(5, 10);
-        Demande demande = demande(jourArrivee, jourDepart, 2);
-
-        assertEquals(attendu, service.disponible(chambre, demande, List.of(r01)));
-    }
-
     @Test
-    void reservationsNullDoitRetournerTrueSansException() {
-        Demande demande = demande(8, 12, 2);
+    void avantReservation() {
+        Reservation reservation = reservation(5, 10);
+        Demande demande = demande(10, 12, 2);
 
-        assertDoesNotThrow(() -> assertTrue(service.disponible(chambre, demande, null)));
+        assertTrue(service.disponible(chambre, demande, List.of(reservation)));
     }
 
     private Demande demande(int jourArrivee, int jourDepart, int personnes) {

@@ -78,14 +78,16 @@ class ReservationIntegrationTest {
         assertNotNull(r3);
 
         List<Reservation> resC01 = reservationService.getReservations().stream()
-                .filter(r -> r.equals(r1) || r.equals(r2))
+                .filter(r -> "C01".equals(r.getIdClient()))
                 .toList();
         List<Reservation> resC02 = reservationService.getReservations().stream()
-                .filter(r -> r.equals(r3))
+                .filter(r -> "C02".equals(r.getIdClient()))
                 .toList();
 
         assertEquals(2, resC01.size());
+        assertTrue(resC01.stream().allMatch(r -> "C01".equals(r.getIdClient())));
         assertEquals(1, resC02.size());
+        assertEquals("C02", resC02.get(0).getIdClient());
         assertEquals(3, reservationService.getReservations().size());
     }
 }

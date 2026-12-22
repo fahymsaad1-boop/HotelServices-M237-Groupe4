@@ -26,8 +26,8 @@ public class Demande {
         return nombrePersonnes;
     }
 
-    /** Une arrivée doit être strictement antérieure au départ. */
+    /** Une arrivée doit être strictement antérieure au départ et le nombre de personnes positif. */
     public boolean datesValides() {
-        return arrivee != null && depart != null && arrivee.isBefore(depart);
+        return arrivee != null && depart != null && arrivee.isBefore(depart) && nombrePersonnes > 0;
     }
 }

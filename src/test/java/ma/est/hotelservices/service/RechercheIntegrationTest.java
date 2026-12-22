@@ -3,6 +3,7 @@ package ma.est.hotelservices.service;
 import ma.est.hotelservices.modele.Chambre;
 import ma.est.hotelservices.modele.Demande;
 import ma.est.hotelservices.modele.Reservation;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
@@ -14,19 +15,29 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class RechercheIntegrationTest {
+    private DisponibiliteService dispo;
+    private ReservationService reservationService;
+    private RechercheService recherche;
+    private Chambre ch101;
+    private Chambre ch102;
+    private Chambre ch103;
+    private List<Chambre> catalogue;
+
+    @BeforeEach
+    void preparer() {
+        dispo = new DisponibiliteService();
+        NotificationService notif = new NotificationService();
+        reservationService = new ReservationService(dispo, notif);
+        recherche = new RechercheService();
+
+        ch101 = new Chambre("CH101", 2);
+        ch102 = new Chambre("CH102", 4);
+        ch103 = new Chambre("CH103", 2);
+        catalogue = List.of(ch101, ch102, ch103);
+    }
 
     @Test
     void rechercheExclutChambreReservee_etFiltreParCapacite() {
-        DisponibiliteService dispo = new DisponibiliteService();
-        NotificationService notif = new NotificationService();
-        ReservationService reservationService = new ReservationService(dispo, notif);
-        RechercheService recherche = new RechercheService();
-
-        Chambre ch101 = new Chambre("CH101", 2);
-        Chambre ch102 = new Chambre("CH102", 4);
-        Chambre ch103 = new Chambre("CH103", 2);
-        List<Chambre> catalogue = List.of(ch101, ch102, ch103);
-
         Demande resaC01 = new Demande(LocalDate.of(2027, 8, 1), LocalDate.of(2027, 8, 5), 2);
         assertNotNull(reservationService.reserver(ch101, resaC01, "C01"));
 
@@ -44,16 +55,6 @@ class RechercheIntegrationTest {
 
     @Test
     void annulationReintegreLaChambreDansLaRecherche() {
-        DisponibiliteService dispo = new DisponibiliteService();
-        NotificationService notif = new NotificationService();
-        ReservationService reservationService = new ReservationService(dispo, notif);
-        RechercheService recherche = new RechercheService();
-
-        Chambre ch101 = new Chambre("CH101", 2);
-        Chambre ch102 = new Chambre("CH102", 4);
-        Chambre ch103 = new Chambre("CH103", 2);
-        List<Chambre> catalogue = List.of(ch101, ch102, ch103);
-
         Demande resaC01 = new Demande(LocalDate.of(2027, 8, 1), LocalDate.of(2027, 8, 5), 2);
         Reservation r1 = reservationService.reserver(ch101, resaC01, "C01");
         assertNotNull(r1);

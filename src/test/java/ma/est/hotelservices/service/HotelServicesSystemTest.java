@@ -3,6 +3,7 @@ package ma.est.hotelservices.service;
 import ma.est.hotelservices.modele.Chambre;
 import ma.est.hotelservices.modele.Demande;
 import ma.est.hotelservices.modele.Reservation;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
@@ -20,6 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class HotelServicesSystemTest {
 
     @Test
+    @DisplayName("Parcours complet client et réception : recherche, réservation, conflit et annulation")
     void parcoursCompletClientEtReception() {
         DisponibiliteService dispo = new DisponibiliteService();
         NotificationService notif = new NotificationService();
@@ -46,6 +48,7 @@ class HotelServicesSystemTest {
     }
 
     @Test
+    @DisplayName("Parcours client avec dates invalides puis réservation d'une chambre alternative")
     void parcoursClientAvecErreursMetier_puisReservationAlternative() {
         DisponibiliteService dispo = new DisponibiliteService();
         NotificationService notif = new NotificationService();
@@ -76,6 +79,7 @@ class HotelServicesSystemTest {
     }
 
     @Test
+    @DisplayName("Performance : la recherche sur un catalogue de 500 chambres s'exécute en moins de 100 ms")
     void performanceRechercheCatalogueVolumineux_moinsDe100ms() {
         DisponibiliteService dispo = new DisponibiliteService();
         NotificationService notif = new NotificationService();

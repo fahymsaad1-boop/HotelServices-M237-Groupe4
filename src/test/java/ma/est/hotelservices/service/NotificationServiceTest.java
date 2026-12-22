@@ -16,8 +16,8 @@ class NotificationServiceTest {
     }
 
     @Test
-    @DisplayName("simuler() ajoute une notification avec le bon destinataire et le bon message")
-    void simulerDoitAjouterUneNotificationValide() {
+    @DisplayName("Simulation enregistre une notification valide")
+    void simulerAjouteNotificationAvecBonDestinataireEtMessage() {
         service.simuler("C01", "Confirmation R01");
 
         assertEquals(1, service.getNotifications().size());
@@ -43,10 +43,11 @@ class NotificationServiceTest {
     }
 
     @Test
-    @DisplayName("La liste retournée par getNotifications() est non modifiable")
-    void getNotificationsDoitRetournerUneListeNonModifiable() {
-        var notifications = service.getNotifications();
+    @DisplayName("Liste des notifications non modifiable")
+    void getNotificationsRetourneListeNonModifiable() {
+        service.simuler("C01", "Confirmation R01");
 
-        assertThrows(UnsupportedOperationException.class, notifications::clear);
+        assertThrows(UnsupportedOperationException.class,
+                () -> service.getNotifications().clear());
     }
 }

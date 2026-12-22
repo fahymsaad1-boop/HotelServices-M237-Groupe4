@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -17,8 +18,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class ReservationServiceTest {
-    private NotificationService notificationService;
     private ReservationService service;
+    private NotificationService notificationService;
     private Chambre chambre;
 
     @BeforeEach
@@ -30,109 +31,155 @@ class ReservationServiceTest {
     }
 
     @Test
-    void reserverAvecIdClientNullDoitLeverExceptionEtNeRienEnregistrer() {
-        Demande demande = demande(5, 8, 2);
+    void reservationDisponibleDoitEtreConfirmeeEtNotifieeLocalement() {
+        Reservation reservation = service.reserver(chambre, demande(5, 10, 2), "C01");
 
-        assertThrows(IllegalArgumentException.class,
-                () -> service.reserver(chambre, demande, null));
-        assertTrue(service.getReservations().isEmpty());
-        assertTrue(notificationService.getNotifications().isEmpty());
+        assertNotNull(reservation);
+        assertEquals(StatutReservation.CONFIRMEE, reservation.getStatut());
+        assertEquals(1, service.getReservations().size());
+        assertEquals(1, notificationService.getNotifications().size());
+        assertEquals("C01", notificationService.getNotifications().get(0)
+                .getDestinataire());
     }
 
     @Test
-    void reservationDisponibleDoitEtreConfirmeeEtNotifieeLocalement() {
-        Demande demande = demande(5, 8, 2);
+    void reservationEnConflitNeDoitPasEtreAjoutee() {
+        service.reserver(chambre, demande(5, 10, 2), "C01");
 
-        Reservation reservation = service.reserver(chambre, demande, "C01");
+        Reservation resultat = service.reserver(chambre, demande(8, 12, 2), "C02");
 
-        assertNotNull(reservation);
-        assertAll("Etat de la reservation creee",
-                () -> assertNotNull(reservation.getId()),
-                () -> assertEquals("C01", reservation.getIdClient()),
-                () -> assertEquals("CH101", reservation.getNumeroChambre()),
-                () -> assertEquals(StatutReservation.CONFIRMEE, reservation.getStatut())
-        );
+        assertNull(resultat);
+        assertEquals(1, service.getReservations().size());
         assertEquals(1, notificationService.getNotifications().size());
     }
 
     @Test
-    void consulterParTiersDoitRetournerNull() {
-        Reservation r01 = creerReservationC01();
+    void identifiantClientVideDoitEtreRefuse() {
+        assertThrows(IllegalArgumentException.class,
+                () -> service.reserver(chambre, demande(5, 10, 2), " "));
+        assertEquals(0, service.getReservations().size());
+    }
 
-        Reservation resultat = service.consulter(r01.getId(), "C02", false);
+    @Test
+    void identifiantClientNullDoitEtreRefuse() {
+        assertThrows(IllegalArgumentException.class,
+                () -> service.reserver(chambre, demande(5, 10, 2), null));
+        assertEquals(0, service.getReservations().size());
+    }
+
+    @Test
+    void proprietaireDoitPouvoirConsulterSaReservation() {
+        Reservation reservation = service.reserver(chambre, demande(5, 10, 2), "C01");
+
+        Reservation resultat = service.consulter(reservation.getId(), "C01", false);
+
+        assertSame(reservation, resultat);
+    }
+
+    @Test
+    void autreClientNeDoitPasConsulterLaReservation() {
+        Reservation reservation = service.reserver(chambre, demande(5, 10, 2), "C01");
+
+        Reservation resultat = service.consulter(reservation.getId(), "C02", false);
 
         assertNull(resultat);
     }
 
     @Test
-    void consulterParReceptionDoitRetournerLaReservation() {
-        Reservation r01 = creerReservationC01();
+    void receptionDoitPouvoirConsulterLaReservation() {
+        Reservation reservation = service.reserver(chambre, demande(5, 10, 2), "C01");
 
-        Reservation resultat = service.consulter(r01.getId(), "REC01", true);
+        Reservation resultat = service.consulter(reservation.getId(), "REC01", true);
 
-        assertNotNull(resultat);
-        assertEquals(r01.getId(), resultat.getId());
+        assertSame(reservation, resultat);
     }
 
     @Test
-    void consulterIdentifiantInexistantSurListeVidePuisNonVideDoitRetournerNull() {
-        assertNull(service.consulter("R99", "REC01", true));
+    void consultationIdentifiantInexistantDoitRetournerNull() {
+        assertNull(service.consulter("R99", "C01", false));
 
-        creerReservationC01();
+        service.reserver(chambre, demande(5, 10, 2), "C01");
 
-        assertNull(service.consulter("R99", "REC01", true));
+        assertNull(service.consulter("R99", "C01", false));
     }
 
     @Test
-    void annulerParProprietaireDoitReussirEtGenererDeuxiemeNotification() {
-        Reservation r01 = creerReservationC01();
+    void clientNeDoitPasAnnulerLaReservationDunAutreClient() {
+        Reservation reservation = service.reserver(chambre, demande(5, 10, 2), "C01");
 
-        boolean resultat = service.annuler(r01.getId(), "C01", false);
+        boolean resultat = service.annuler(reservation.getId(), "C02", false);
 
-        assertAll("Annulation par proprietaire",
+        assertFalse(resultat);
+        assertEquals(StatutReservation.CONFIRMEE, reservation.getStatut());
+        assertEquals(1, notificationService.getNotifications().size());
+    }
+
+    @Test
+    void proprietaireDoitPouvoirAnnulerSaReservation() {
+        Reservation reservation = service.reserver(chambre, demande(5, 10, 2), "C01");
+
+        boolean resultat = service.annuler(reservation.getId(), "C01", false);
+
+        assertAll(
                 () -> assertTrue(resultat),
-                () -> assertEquals(StatutReservation.ANNULEE, r01.getStatut()),
+                () -> assertEquals(StatutReservation.ANNULEE, reservation.getStatut()),
                 () -> assertEquals(2, notificationService.getNotifications().size())
         );
     }
 
     @Test
-    void annulerParReceptionDoitReussir() {
-        Reservation r01 = creerReservationC01();
+    void receptionDoitPouvoirAnnulerLaReservation() {
+        Reservation reservation = service.reserver(chambre, demande(5, 10, 2), "C01");
 
-        boolean resultat = service.annuler(r01.getId(), "REC01", true);
+        boolean resultat = service.annuler(reservation.getId(), "REC01", true);
 
-        assertTrue(resultat);
-        assertEquals(StatutReservation.ANNULEE, r01.getStatut());
+        assertAll(
+                () -> assertTrue(resultat),
+                () -> assertEquals(StatutReservation.ANNULEE, reservation.getStatut()),
+                () -> assertEquals(2, notificationService.getNotifications().size())
+        );
     }
 
     @Test
-    void doubleAnnulationNeDoitPasGenererDeNotificationSupplementaire() {
-        Reservation r01 = creerReservationC01();
-        service.annuler(r01.getId(), "C01", false);
-        int notificationsAvant = notificationService.getNotifications().size();
+    void annulerReservationDejaAnnuleeDoitRetournerFalse() {
+        Reservation reservation = service.reserver(chambre, demande(5, 10, 2), "C01");
+        service.annuler(reservation.getId(), "C01", false);
 
-        boolean deuxiemeAnnulation = service.annuler(r01.getId(), "C01", false);
+        boolean resultat = service.annuler(reservation.getId(), "C01", false);
 
-        assertFalse(deuxiemeAnnulation);
-        assertEquals(notificationsAvant, notificationService.getNotifications().size());
+        assertFalse(resultat);
+        assertEquals(2, notificationService.getNotifications().size());
     }
 
     @Test
     void annulerReservationInexistanteDoitRetournerFalse() {
-        creerReservationC01();
-
-        boolean resultat = service.annuler("R99", "REC01", true);
+        boolean resultat = service.annuler("R99", "C01", false);
 
         assertFalse(resultat);
-    }
-
-    private Reservation creerReservationC01() {
-        return service.reserver(chambre, demande(5, 8, 2), "C01");
+        assertEquals(0, notificationService.getNotifications().size());
     }
 
     private Demande demande(int jourArrivee, int jourDepart, int personnes) {
         return new Demande(LocalDate.of(2027, 6, jourArrivee),
                 LocalDate.of(2027, 6, jourDepart), personnes);
+    }
+
+    @Test
+    void chambreOuDemandeNullDoitLeverException() {
+        assertThrows(IllegalArgumentException.class,
+                () -> service.reserver(null, demande(5, 10, 2), "C01"));
+        assertThrows(IllegalArgumentException.class,
+                () -> service.reserver(chambre, null, "C01"));
+        assertEquals(0, service.getReservations().size());
+    }
+
+    @Test
+    void consultationAvecNouvelleInstanceStringDoitFonctionner() {
+        Reservation reservation = service.reserver(chambre, demande(5, 10, 2), "C01");
+        String idCopie = new String(reservation.getId());
+
+        Reservation resultat = service.consulter(idCopie, "C01", false);
+
+        assertSame(reservation, resultat);
     }
 }

@@ -1,22 +1,21 @@
 package ma.est.hotelservices.service;
 
-import ma.est.hotelservices.modele.Chambre;
-import ma.est.hotelservices.modele.Demande;
-import ma.est.hotelservices.modele.Reservation;
-import org.junit.jupiter.api.Test;
-
-import java.time.LocalDate;
-import java.util.List;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.time.LocalDate;
+import java.util.List;
+import ma.est.hotelservices.modele.Chambre;
+import ma.est.hotelservices.modele.Demande;
+import ma.est.hotelservices.modele.Reservation;
+import org.junit.jupiter.api.Test;
+
 class ReservationIntegrationTest {
 
     @Test
-    void conflitEntreDeuxClients_bloqueLaSecondeReservation() {
+    void conflitEntreDeuxClientsBloqueLaSecondeReservation() {
         DisponibiliteService dispo = new DisponibiliteService();
         NotificationService notif = new NotificationService();
         ReservationService reservationService = new ReservationService(dispo, notif);
@@ -35,7 +34,7 @@ class ReservationIntegrationTest {
     }
 
     @Test
-    void annulationLibereLaChambre_pourUnAutreClient() {
+    void annulationLibereLaChambrePourUnAutreClient() {
         DisponibiliteService dispo = new DisponibiliteService();
         NotificationService notif = new NotificationService();
         ReservationService reservationService = new ReservationService(dispo, notif);
@@ -57,7 +56,7 @@ class ReservationIntegrationTest {
     }
 
     @Test
-    void consultationClient_filtreUniquementSesReservations() {
+    void consultationClientFiltreUniquementSesReservations() {
         DisponibiliteService dispo = new DisponibiliteService();
         NotificationService notif = new NotificationService();
         ReservationService reservationService = new ReservationService(dispo, notif);

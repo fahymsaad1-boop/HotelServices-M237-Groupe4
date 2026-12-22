@@ -15,29 +15,18 @@ import org.junit.jupiter.api.Test;
 class ReservationIntegrationTest {
 
     @Test
-    void conflitEntreDeuxClients_bloqueLaSecondeReservation() {
-        // Arrange
+    void conflitEntreDeuxClientsBloqueLaSecondeReservation() {
         DisponibiliteService dispo = new DisponibiliteService();
         NotificationService notif = new NotificationService();
         ReservationService reservationService = new ReservationService(dispo, notif);
 
         Chambre ch101 = new Chambre("CH101", 2);
-        Demande demandeC01 = new Demande(
-                LocalDate.of(2027, 7, 10),
-                LocalDate.of(2027, 7, 15),
-                2
-        );
-        Demande demandeC02 = new Demande(
-                LocalDate.of(2027, 7, 12),
-                LocalDate.of(2027, 7, 14),
-                2
-        );
+        Demande demandeC01 = new Demande(LocalDate.of(2027, 7, 10), LocalDate.of(2027, 7, 15), 2);
+        Demande demandeC02 = new Demande(LocalDate.of(2027, 7, 12), LocalDate.of(2027, 7, 14), 2);
 
-        // Act
         Reservation r1 = reservationService.reserver(ch101, demandeC01, "C01");
         Reservation r2 = reservationService.reserver(ch101, demandeC02, "C02");
 
-        // Assert
         assertNotNull(r1);
         assertNull(r2);
         assertEquals(1, reservationService.getReservations().size());
@@ -45,86 +34,59 @@ class ReservationIntegrationTest {
     }
 
     @Test
-    void annulationLibereLaChambre_pourUnAutreClient() {
-        // Arrange
+    void annulationLibereLaChambrePourUnAutreClient() {
         DisponibiliteService dispo = new DisponibiliteService();
         NotificationService notif = new NotificationService();
         ReservationService reservationService = new ReservationService(dispo, notif);
 
         Chambre ch101 = new Chambre("CH101", 2);
-        Demande demandeC01 = new Demande(
-                LocalDate.of(2027, 7, 10),
-                LocalDate.of(2027, 7, 15),
-                2
-        );
-        Demande demandeC02 = new Demande(
-                LocalDate.of(2027, 7, 12),
-                LocalDate.of(2027, 7, 14),
-                2
-        );
+        Demande demandeC01 = new Demande(LocalDate.of(2027, 7, 10), LocalDate.of(2027, 7, 15), 2);
+        Demande demandeC02 = new Demande(LocalDate.of(2027, 7, 12), LocalDate.of(2027, 7, 14), 2);
 
         Reservation r1 = reservationService.reserver(ch101, demandeC01, "C01");
         assertNotNull(r1);
-        Reservation r2Echec = reservationService.reserver(ch101, demandeC02, "C02");
-        assertNull(r2Echec);
+        assertNull(reservationService.reserver(ch101, demandeC02, "C02"));
 
-        boolean annulee = reservationService.annuler(r1.getId(), "C01", false);
-        assertTrue(annulee);
+        assertTrue(reservationService.annuler(r1.getId(), "C01", false));
 
-        // Act
-        Reservation r2Succes = reservationService.reserver(ch101, demandeC02, "C02");
-
-        // Assert
-        assertNotNull(r2Succes);
-        assertTrue(reservationService.getReservations().contains(r2Succes));
+        Reservation r2 = reservationService.reserver(ch101, demandeC02, "C02");
+        assertNotNull(r2);
+        assertTrue(reservationService.getReservations().contains(r2));
         assertEquals(3, notif.getNotifications().size());
     }
 
     @Test
-    void consultationClient_filtreUniquementSesReservations() {
-        // Arrange
+    void consultationClientFiltreUniquementSesReservations() {
         DisponibiliteService dispo = new DisponibiliteService();
         NotificationService notif = new NotificationService();
         ReservationService reservationService = new ReservationService(dispo, notif);
 
         Chambre ch101 = new Chambre("CH101", 2);
-        Chambre ch102 = new Chambre("CH102", 2);
+        Chambre ch102 = new Chambre("CH102", 4);
 
-        Demande demande1C01 = new Demande(
-                LocalDate.of(2027, 7, 10),
-                LocalDate.of(2027, 7, 12),
-                2
-        );
-        Demande demande2C01 = new Demande(
-                LocalDate.of(2027, 7, 15),
-                LocalDate.of(2027, 7, 18),
-                2
-        );
-        Demande demandeC02 = new Demande(
-                LocalDate.of(2027, 7, 10),
-                LocalDate.of(2027, 7, 12),
-                2
-        );
+        Demande d1 = new Demande(LocalDate.of(2027, 7, 1), LocalDate.of(2027, 7, 4), 2);
+        Demande d2 = new Demande(LocalDate.of(2027, 7, 10), LocalDate.of(2027, 7, 14), 2);
+        Demande d3 = new Demande(LocalDate.of(2027, 7, 2), LocalDate.of(2027, 7, 6), 3);
 
-        // Act
-        Reservation r1 = reservationService.reserver(ch101, demande1C01, "C01");
-        Reservation r2 = reservationService.reserver(ch101, demande2C01, "C01");
-        Reservation r3 = reservationService.reserver(ch102, demandeC02, "C02");
+        Reservation r1 = reservationService.reserver(ch101, d1, "C01");
+        Reservation r2 = reservationService.reserver(ch101, d2, "C01");
+        Reservation r3 = reservationService.reserver(ch102, d3, "C02");
 
-        List<Reservation> toutesLesReservations = reservationService.getReservations();
-        List<Reservation> reservationsC01 = toutesLesReservations.stream()
-                .filter(r -> r.getId() != null && (r.getId().equals(r1.getId()) || r.getId().equals(r2.getId())))
-                .toList();
-        List<Reservation> reservationsC02 = toutesLesReservations.stream()
-                .filter(r -> r.getId() != null && r.getId().equals(r3.getId()))
-                .toList();
-
-        // Assert
         assertNotNull(r1);
         assertNotNull(r2);
         assertNotNull(r3);
-        assertEquals(2, reservationsC01.size());
-        assertEquals(1, reservationsC02.size());
-        assertEquals(3, toutesLesReservations.size());
+
+        List<Reservation> resC01 = reservationService.getReservations().stream()
+                .filter(r -> "C01".equals(r.getIdClient()))
+                .toList();
+        List<Reservation> resC02 = reservationService.getReservations().stream()
+                .filter(r -> "C02".equals(r.getIdClient()))
+                .toList();
+
+        assertEquals(2, resC01.size());
+        assertTrue(resC01.stream().allMatch(r -> "C01".equals(r.getIdClient())));
+        assertEquals(1, resC02.size());
+        assertEquals("C02", resC02.get(0).getIdClient());
+        assertEquals(3, reservationService.getReservations().size());
     }
 }

@@ -26,6 +26,23 @@ class NotificationServiceTest {
     }
 
     @Test
+    @DisplayName("simuler() conserve l'ordre d'insertion et le cumul de plusieurs notifications")
+    void simulerDoitConserverOrdreEtCumul() {
+        service.simuler("C01", "Confirmation R01");
+        service.simuler("C02", "Confirmation R02");
+        service.simuler("RECEPTION", "Annulation R01");
+
+        var notifications = service.getNotifications();
+        assertEquals(3, notifications.size());
+        assertEquals("C01", notifications.get(0).getDestinataire());
+        assertEquals("Confirmation R01", notifications.get(0).getMessage());
+        assertEquals("C02", notifications.get(1).getDestinataire());
+        assertEquals("Confirmation R02", notifications.get(1).getMessage());
+        assertEquals("RECEPTION", notifications.get(2).getDestinataire());
+        assertEquals("Annulation R01", notifications.get(2).getMessage());
+    }
+
+    @Test
     @DisplayName("Liste des notifications non modifiable")
     void getNotificationsRetourneListeNonModifiable() {
         service.simuler("C01", "Confirmation R01");

@@ -1,9 +1,5 @@
 package ma.est.hotelservices.service;
 
-import ma.est.hotelservices.modele.Chambre;
-import ma.est.hotelservices.modele.Demande;
-import ma.est.hotelservices.modele.Reservation;
-
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -15,13 +11,17 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import ma.est.hotelservices.modele.Chambre;
+import ma.est.hotelservices.modele.Demande;
+import ma.est.hotelservices.modele.Reservation;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 class HotelServicesSystemTest {
 
     @Test
+    @DisplayName("Parcours complet client et réception : recherche, réservation, conflit et annulation")
     void parcoursCompletClientEtReception() {
-        // Arrange
         DisponibiliteService dispo = new DisponibiliteService();
         NotificationService notif = new NotificationService();
         RechercheService recherche = new RechercheService();
@@ -37,21 +37,15 @@ class HotelServicesSystemTest {
                 2
         );
 
-        // Act
-        // 1. Recherche initiale
         List<Chambre> dispoAvant = recherche.rechercher(
                 catalogue,
                 sejour,
                 reservationService.getReservations(),
                 dispo
         );
-        // 2. Reservation par C01 sur CH101
         Reservation r1 = reservationService.reserver(dispoAvant.get(0), sejour, "C01");
-        // 3. Tentative concurrente de C02 sur CH101 -> refusee
         Reservation r2 = reservationService.reserver(catalogue.get(0), sejour, "C02");
-        // 4. Annulation par la reception
-        boolean annulee = reservationService.annuler(r1.getId(), "C01", false);
-        // 5. Nouvelle recherche apres annulation
+        boolean annulee = reservationService.annuler(r1.getId(), "RECEPTION", true);
         List<Chambre> dispoApres = recherche.rechercher(
                 catalogue,
                 sejour,
@@ -59,7 +53,6 @@ class HotelServicesSystemTest {
                 dispo
         );
 
-        // Assert
         assertAll(
                 () -> assertEquals(2, dispoAvant.size()),
                 () -> assertNotNull(r1),
@@ -71,8 +64,8 @@ class HotelServicesSystemTest {
     }
 
     @Test
-    void parcoursClientAvecErreursMetier_puisReservationAlternative() {
-        // Arrange
+    @DisplayName("Parcours client avec dates invalides puis réservation d'une chambre alternative")
+    void parcoursClientAvecErreursMetierPuisReservationAlternative() {
         DisponibiliteService dispo = new DisponibiliteService();
         NotificationService notif = new NotificationService();
         RechercheService recherche = new RechercheService();
@@ -93,7 +86,6 @@ class HotelServicesSystemTest {
                 4
         );
 
-        // Act
         List<Chambre> resultatDatesInvalides = recherche.rechercher(
                 catalogue,
                 demandeDatesInvalides,
@@ -117,7 +109,6 @@ class HotelServicesSystemTest {
                 "C03"
         );
 
-        // Assert
         assertAll(
                 () -> assertTrue(resultatDatesInvalides.isEmpty()),
                 () -> assertEquals(1, resultatCorrigee4Pers.size()),
@@ -129,8 +120,8 @@ class HotelServicesSystemTest {
     }
 
     @Test
-    void performanceRechercheCatalogueVolumineux_moinsDe100ms() {
-        // Arrange
+    @DisplayName("Performance : la recherche sur un catalogue de 500 chambres s'exécute en moins de 100 ms")
+    void performanceRechercheCatalogueVolumineuxMoinsDe100ms() {
         DisponibiliteService dispo = new DisponibiliteService();
         NotificationService notif = new NotificationService();
         RechercheService recherche = new RechercheService();
@@ -138,8 +129,7 @@ class HotelServicesSystemTest {
 
         List<Chambre> catalogue = new ArrayList<>();
         for (int i = 1; i <= 500; i++) {
-            String numero = String.format("CH%03d", i);
-            catalogue.add(new Chambre(numero, 2));
+            catalogue.add(new Chambre(String.format("CH%03d", i), 2));
         }
 
         Demande periodeReservation = new Demande(
@@ -148,7 +138,7 @@ class HotelServicesSystemTest {
                 2
         );
         for (int i = 0; i < 200; i++) {
-            reservationService.reserver(catalogue.get(i), periodeReservation, "C01");
+            assertNotNull(reservationService.reserver(catalogue.get(i), periodeReservation, "C" + i));
         }
 
         Demande demandeRecherche = new Demande(
@@ -157,7 +147,6 @@ class HotelServicesSystemTest {
                 2
         );
 
-        // Act & Assert
         List<Chambre> chambresDisponibles = assertTimeout(
                 Duration.ofMillis(100),
                 () -> recherche.rechercher(

@@ -40,6 +40,16 @@ class DemandeTest {
         assertFalse(demande.datesValides());
     }
 
+    @Test
+    @DisplayName("Cas 5 : nbPersonnes <= 0 (0 ou negatif) retourne false")
+    void nbPersonnesInferieurOuEgalAZeroDoitRetournerFalse() {
+        Demande demandeZero = demande(8, 10, 0);
+        Demande demandeNegative = demande(8, 10, -1);
+
+        assertFalse(demandeZero.datesValides());
+        assertFalse(demandeNegative.datesValides());
+    }
+
     private Demande demande(int jourArrivee, int jourDepart, int personnes) {
         return new Demande(
                 LocalDate.of(2027, 6, jourArrivee),
